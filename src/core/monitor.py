@@ -1,10 +1,9 @@
-from database import get_all_devices
-from alerts import trigger_alert
-from logging import log_event
+from src.database.database import get_all_devices
+from src.alerts import trigger_alert
+from src.logger import log_event
 
 
 def analyze_changes(current_scan):
-    
     known_devices = {d[0]: d for d in get_all_devices()}
 
     for dev in current_scan:

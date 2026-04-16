@@ -34,29 +34,23 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Using pip (when published)
-
-```bash
-pip install network-analyzer
-```
-
 ## Quick Start
 
-### Running as a Script
+### Running the Application
 
 ```bash
-# Note: Requires sudo for network scanning privileges
-sudo python -m network_analyzer.main
+# Direct execution (requires sudo)
+sudo python main.py
 ```
 
 ### Using the Provided Script
 
 ```bash
 chmod +x run.sh
-./run.sh
+sudo ./run.sh
 ```
 
-### As an Installed Package
+### As an Installed Package (after installation)
 
 ```bash
 network-analyzer
@@ -66,30 +60,35 @@ network-analyzer
 
 ```
 network-analyzer/
-├── src/network_analyzer/          # Main package
+├── src/                            # Source code package
 │   ├── __init__.py
-│   ├── main.py                     # Entry point
+│   ├── alerts.py                   # Alert and notification system
+│   ├── logging.py                  # Event logging configuration
+│   ├── ui.py                       # User interface and display
 │   ├── utils.py                    # Utility functions
-│   ├── alerts.py                   # Alert system
-│   ├── logging.py                  # Event logging
-│   ├── ui.py                       # User interface
-│   ├── core/                       # Core scanning modules
+│   ├── core/                       # Core scanning and monitoring
 │   │   ├── __init__.py
-│   │   ├── scanner.py              # ARP network scanner
+│   │   ├── scanner.py              # ARP network scanning
 │   │   ├── identifier.py           # Hostname resolution
-│   │   └── monitor.py              # Change detection
-│   └── database/                   # Database modules
+│   │   └── monitor.py              # Change detection and analysis
+│   └── database/                   # Data persistence layer
 │       ├── __init__.py
-│       └── database.py             # SQLite operations
-├── tests/                          # Test suite
-├── docs/                           # Documentation
-├── data/                           # Application data
-├── logs/                           # Log files
-├── requirements.txt
-├── pyproject.toml
-├── setup.py
-├── run.sh
-└── README.md
+│       └── database.py             # SQLite database operations
+├── data/                           # Application data directory
+├── logs/                           # Log files directory
+├── docs/                           # Documentation folder
+├── tests/                          # Unit and integration tests
+├── main.py                         # Application entry point
+├── requirements.txt                # Production dependencies
+├── requirements-dev.txt            # Development dependencies
+├── pyproject.toml                  # Modern Python package config
+├── setup.py                        # Package setup script
+├── run.sh                          # Launch script
+├── README.md                       # Project documentation
+├── LICENSE                         # MIT License
+├── CONTRIBUTING.md                 # Contribution guidelines
+├── .gitignore                      # Git ignore patterns
+└── .python-version                 # Python version specification
 ```
 
 ## Usage
@@ -143,7 +142,7 @@ Total: 2 device(s)
 
 - Ensure you're running with appropriate privileges (sudo on Linux/macOS)
 - Check that your network interface is active
-- Verify subnet calculation: `python -c "from network_analyzer.utils import get_local_subnet; print(get_local_subnet())"`
+- Verify subnet calculation: `python -c "from src.utils import get_local_subnet; print(get_local_subnet())"`
 
 ### Root Privileges Required
 
@@ -152,7 +151,7 @@ Total: 2 device(s)
 sudo setcap cap_net_raw=ep /usr/bin/python3
 
 # Then run without sudo
-python -m network_analyzer.main
+python main.py
 ```
 
 ### No Notifications Appearing
@@ -174,10 +173,10 @@ pytest
 
 ```bash
 # Format code
-black src/
+black src/ main.py
 
 # Lint
-flake8 src/
+flake8 src/ main.py
 
 # Type checking
 mypy src/
