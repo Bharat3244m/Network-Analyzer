@@ -9,11 +9,11 @@ def display_status(devices):
         return
     
     table_data = [
-        [dev['ip'], dev['mac'], dev.get('hostname', 'N/A')]
+        [dev['ip'], dev['mac'], dev.get('vendor', 'N/A')]
         for dev in devices
     ]
     
-    headers = ['IP Address', 'MAC Address', 'Hostname']
+    headers = ['IP Address', 'MAC Address', 'Vendor']
     
     print("\n--- Active Devices ---")
     print(tabulate(table_data, headers=headers, tablefmt='grid'))

@@ -7,10 +7,18 @@ def init_db():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('''CREATE TABLE IF NOT EXISTS devices (
-        mac TEXT PRIMARY KEY, ip TEXT, hostname TEXT, 
-        first_seen TEXT, last_seen TEXT, status TEXT)''')
+                    mac TEXT PRIMARY KEY, 
+                    ip TEXT, 
+                    vendor TEXT, 
+                    first_seen TEXT, 
+                    last_seen TEXT, 
+                    status TEXT)''')
+    
     cursor.execute('''CREATE TABLE IF NOT EXISTS events (
-        id INTEGER PRIMARY KEY, mac TEXT, event_type TEXT, timestamp TEXT)''')
+                    id INTEGER PRIMARY KEY, 
+                    mac TEXT, 
+                    event_type TEXT, 
+                    timestamp TEXT)''')
     conn.commit()
     conn.close()
 
