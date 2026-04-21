@@ -3,11 +3,11 @@ import os
 import sys
 from src.database.database import init_db, update_device
 from src.core.scanner import scan_network
-from src.core.identifier import get_vendor_name
+from src.utils.identifier import get_vendor_name
 from src.core.monitor import analyze_changes
-from src.ui import display_status
-from src.utils import get_local_subnet
-from src.logger import log_event
+from src.utils.ui import display_status
+from src.utils.utils import get_local_subnet
+from src.utils.logger import log_event
 
 def main():
     os.makedirs('data', exist_ok=True)
@@ -30,7 +30,7 @@ def main():
             
             analyze_changes(current_devices)
             display_status(current_devices)
-            time.sleep(15)
+            time.sleep(10)
             
         except KeyboardInterrupt:
             print("\n[!] Shutdown signal received. Closing database connections.")
