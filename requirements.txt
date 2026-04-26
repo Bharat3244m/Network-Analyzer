@@ -1,5 +1,5 @@
 scapy
 tabulate
 colorama
-plyer
-dbus-python
+streamlit
+pandas

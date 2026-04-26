@@ -5,12 +5,12 @@ A professional Python tool for monitoring and detecting devices on a local netwo
 ## Features
 
 - 🔍 **Network Discovery**: Scan local network segments to find all active devices
-- 🔐 **Security Alerts**: Get notifications when new devices join the network
+- 🌐 **Web Dashboard**: Interactive Streamlit UI for viewing devices and threats
 - 📊 **Device Tracking**: Maintain historical records of all discovered devices
+- ⚠️ **Threat Detection**: Identifies ARP spoofing, IP conflicts, suspicious devices
 - 💾 **SQLite Database**: Persistent storage of device information
 - 📝 **Event Logging**: Comprehensive logging of all network events
-- 🎨 **Clean UI**: Well-formatted device status display
-- 🔔 **Desktop Notifications**: Real-time alerts for network changes
+- 🔴 **Real-time Alerts**: Visual threat indicators and critical notifications
 
 ## Requirements
 
@@ -36,85 +36,90 @@ pip install -r requirements.txt
 
 ## Quick Start
 
-### Running the Application
+### With Streamlit (Recommended)
 
 ```bash
-# Direct execution (requires sudo)
-sudo python main.py
+# Activate virtual environment
+source .venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Run the web application
+python -m streamlit run app.py
 ```
 
-### Using the Provided Script
+The dashboard will open at `http://localhost:8501`
+
+### For Network Scanning with Sudo
 
 ```bash
-chmod +x run.sh
-sudo ./run.sh
+# Run with elevated privileges (required for ARP scanning)
+python -m streamlit run app.py --logger.level=error
 ```
 
-### As an Installed Package (after installation)
-
-```bash
-network-analyzer
-```
+Then access at `http://localhost:8501` and click **"🔄 Start Network Scan"** button.
 
 ## Project Structure
 
 ```
 network-analyzer/
-├── src/                            # Source code package
+├── app.py                          # Streamlit web application (UI only)
+├── src/
 │   ├── __init__.py
-│   ├── alerts.py                   # Alert and notification system
-│   ├── logging.py                  # Event logging configuration
-│   ├── ui.py                       # User interface and display
-│   ├── utils.py                    # Utility functions
-│   ├── core/                       # Core scanning and monitoring
+│   ├── config.py                   # Centralized configuration & settings
+│   ├── core/                       # Core business logic
 │   │   ├── __init__.py
-│   │   ├── scanner.py              # ARP network scanning
-│   │   ├── identifier.py           # Hostname resolution
-│   │   └── monitor.py              # Change detection and analysis
-│   └── database/                   # Data persistence layer
+│   │   ├── engine.py               # AnalysisEngine - orchestrates scanning & detection
+│   │   ├── scanner.py              # NetworkScanner - ARP network scanning
+│   │   ├── monitor.py              # ThreatDetector - threat analysis & detection
+│   │   └── device.py               # Device - device entity & threat tracking
+│   ├── database/                   # Data persistence layer
+│   │   ├── __init__.py
+│   │   └── manager.py              # DatabaseManager - SQLite operations
+│   └── utils/                      # Utility modules
 │       ├── __init__.py
-│       └── database.py             # SQLite database operations
+│       ├── alerts.py               # Alert system
+│       ├── identifier.py           # Vendor OUI lookup
+│       └── logger.py               # Event logging
 ├── data/                           # Application data directory
+│   └── mac-vendor.csv              # MAC vendor lookup table
 ├── logs/                           # Log files directory
-├── docs/                           # Documentation folder
-├── tests/                          # Unit and integration tests
-├── main.py                         # Application entry point
-├── requirements.txt                # Production dependencies
-├── requirements-dev.txt            # Development dependencies
-├── pyproject.toml                  # Modern Python package config
-├── setup.py                        # Package setup script
-├── run.sh                          # Launch script
-├── README.md                       # Project documentation
-├── LICENSE                         # MIT License
-├── CONTRIBUTING.md                 # Contribution guidelines
-├── .gitignore                      # Git ignore patterns
-└── .python-version                 # Python version specification
+├── docs/                           # Documentation
+│   ├── CLASSES_USAGE_GUIDE.md      # Class documentation
+│   └── COMPLETE_ARCHITECTURE.md    # Architecture details
+├── requirements.txt                # Dependencies
+├── pyproject.toml                  # Project configuration
+└── README.md                       # Project documentation
 ```
 
 ## Usage
 
-### Basic Monitoring
+### Web Dashboard
 
-The tool automatically:
-1. Detects your local network subnet
-2. Scans for active devices every 30 seconds
-3. Tracks new devices and logs network events
-4. Sends alerts when new devices are detected
+1. Start the application:
+   ```bash
+   python -m streamlit run app.py
+   ```
 
-### Output Example
+2. Open browser to `http://localhost:8501`
 
-```
-Starting monitor on 192.168.1.0/24
+3. Click **"🔄 Start Network Scan"** button to discover devices
 
---- Active Devices ---
-╒════════════════╤════════════════════╤═════════════════╕
-│ IP Address     │ MAC Address        │ Hostname        │
-╞════════════════╪════════════════════╪═════════════════╡
-│ 192.168.1.1    │ 00:11:22:33:44:55  │ router.local    │
-│ 192.168.1.100  │ AA:BB:CC:DD:EE:FF  │ laptop          │
-├────────────────┼────────────────────┼─────────────────┤
-Total: 2 device(s)
-```
+4. View results across 4 tabs:
+   - **🔴 Live Devices**: All discovered devices in real-time
+   - **⚠️ Threats**: Critical and warning-level threats detected
+   - **📊 History**: All devices ever discovered (exportable as CSV)
+   - **📋 Logs**: System event logs with filtering
+
+### Dashboard Features
+
+- **Real-time Metrics**: Device count, threat count, safe devices
+- **Auto-refresh**: Optional 30-second continuous scanning
+- **Device Details**: MAC address, IP, vendor, threat level
+- **Threat Analysis**: View specific threats per device
+- **Export Data**: Download device history as CSV
+- **Log Filtering**: Filter logs by level (INFO, WARNING, ERROR, CRITICAL)
 
 ## Configuration
 
@@ -138,82 +143,116 @@ Total: 2 device(s)
 
 ## Troubleshooting
 
-### "No devices found"
+### Streamlit Not Found
 
-- Ensure you're running with appropriate privileges (sudo on Linux/macOS)
+```bash
+# Ensure streamlit is installed
+pip install streamlit
+
+# Or reinstall dependencies
+pip install -r requirements.txt
+```
+
+### "No devices found" or Scans Return Empty
+
+- Ensure you're running with appropriate privileges (some systems may require sudo)
 - Check that your network interface is active
-- Verify subnet calculation: `python -c "from src.utils import get_local_subnet; print(get_local_subnet())"`
+- Verify network connectivity
+- Try running: `python -c "from src.utils.utils import get_local_subnet; print(get_local_subnet())"`
 
-### Root Privileges Required
-
-```bash
-# Grant permissions without full sudo
-sudo setcap cap_net_raw=ep /usr/bin/python3
-
-# Then run without sudo
-python main.py
-```
-
-### No Notifications Appearing
-
-- Ensure plyer is properly installed: `pip install plyer`
-- Check your system's notification settings
-- Notifications display in console regardless of desktop notification status
-
-## Development
-
-### Running Tests
+### Permission Errors on Linux/macOS
 
 ```bash
-pip install -r requirements-dev.txt
-pytest
+# For ARP scanning, the app typically needs elevated privileges
+# If you have permission issues, check your network interface permissions
+# Some networks may have firewall restrictions
 ```
 
-### Code Quality
+### Streamlit Port Already in Use
 
 ```bash
-# Format code
-black src/ main.py
-
-# Lint
-flake8 src/ main.py
-
-# Type checking
-mypy src/
+# Run on a different port
+python -m streamlit run app.py --server.port 8502
 ```
 
-## Contributing
+### Database Lock Errors
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on our code of conduct and the process for submitting pull requests.
+```bash
+# Remove the old database and restart
+rm data/devices.db
+python -m streamlit run app.py
+```
 
-## License
+## Architecture
 
-This project is licensed under the MIT License - see [LICENSE](LICENSE) file for details.
+### Component Design
 
-## Authors
+The project uses a clean layered architecture:
 
-- Network Analyzer Team
+- **app.py** (UI Layer): Streamlit interface - no business logic
+- **src/core/engine.py** (Orchestration): `AnalysisEngine` coordinates all operations
+- **src/core/** (Business Logic): `NetworkScanner`, `ThreatDetector`, `Device` classes
+- **src/database/** (Data Layer): `DatabaseManager` handles all persistence
+- **src/config.py** (Configuration): Centralized settings and constants
+- **src/utils/** (Utilities): Logging, alerts, vendor identification
+
+### Key Classes
+
+- **AnalysisEngine**: Main entry point for scanning and analysis operations
+  - `perform_scan(subnet)` - Execute complete network scan and threat analysis
+  - `get_statistics()` - Get overall database statistics
+  - `export_devices_csv(path)` - Export device inventory
+
+- **DatabaseManager**: Database operations without singleton pattern
+  - All methods use instance-based connections
+  - Can create multiple instances for different databases
+  - Context managers not required (safe auto-cleanup)
+
+- **NetworkScanner**: Performs ARP network scanning
+- **ThreatDetector**: Analyzes scan results for security threats
+- **Device**: Individual device tracking with threat history
+
+### Configuration
+
+All settings are centralized in `src/config.py`:
+- Database paths and timeouts
+- Scanning parameters (timeout, threads, interval)
+- Network configuration (gateways, subnet masks)
+- Threat detection rules
+- Data retention policies
+
+See [COMPLETE_ARCHITECTURE.md](docs/COMPLETE_ARCHITECTURE.md) for detailed architecture documentation.
+
+## Development Notes
+
+For modifying the core logic:
+- Core classes are in `src/core/`
+- Utilities are in `src/utils/`
+- See [CLASSES_USAGE_GUIDE.md](docs/CLASSES_USAGE_GUIDE.md) for class documentation
 
 ## Acknowledgments
 
 - Built with [Scapy](https://scapy.readthedocs.io/) for network operations
-- UI powered by [Tabulate](https://github.com/astanin/python-tabulate)
-- Notifications via [Plyer](https://github.com/kivy/plyer)
+- Web UI powered by [Streamlit](https://streamlit.io/)
+- Table formatting by [Tabulate](https://github.com/astanin/python-tabulate)
 
 ## Security Notice
 
-This tool performs ARP scanning which sends network traffic. Always use responsibly and obtain proper authorization before scanning networks you don't own or manage.
+This tool performs ARP scanning which sends network traffic. Always use responsibly and obtain proper authorization before scanning networks you don't own or manage. Network scanning may be restricted on corporate/institutional networks.
 
 ## FAQ
 
-**Q: Why does this need root/sudo privileges?**
-A: ARP scanning requires raw socket access which is restricted at the OS level for security.
+**Q: How do I start the application?**
+A: Run `python -m streamlit run app.py` and open http://localhost:8501 in your browser.
+
+**Q: Why do some scans fail or return no devices?**
+A: ARP scanning may be blocked by network policies or firewalls. Check your network connectivity and permissions.
 
 **Q: Can I monitor a remote network?**
-A: The tool scans the local network segment. For remote networks, you would need to run it on a device connected to that network.
+A: The tool scans your local network segment. To monitor a remote network, run it on a device connected to that network.
 
-**Q: How often should I run scans?**
-A: The default 30-second interval balances responsiveness with network load. Adjust in main.py as needed.
+**Q: How do I export device data?**
+A: Go to the **History** tab and click the **"📥 Download as CSV"** button.
 
-**Q: What about IPv6?**
-A: Current version supports IPv4 only. IPv6 support is planned for future releases.
+**Q: What threats does it detect?**
+A: ARP spoofing, IP conflicts, suspicious MAC addresses, device instability (churn), and devices matching known threat patterns.

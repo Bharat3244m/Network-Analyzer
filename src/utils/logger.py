@@ -1,15 +1,17 @@
 import logging
 import os
 from logging.handlers import RotatingFileHandler
+from src.config import config
 
-LOG_DIR = "logs"
-LOG_FILE = os.path.join(LOG_DIR, "events.log")
+# Ensure the log directory exists
+os.makedirs(config.LOG_PATH, exist_ok=True)
+
+LOG_FILE = os.path.join(config.LOG_PATH, "network_analyzer.log")
 LOG_LEVEL = logging.DEBUG
 MAX_LOG_SIZE = 5 * 1024 * 1024  
 BACKUP_COUNT = 5 
 LOG_FORMAT = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 
-os.makedirs(LOG_DIR, exist_ok=True)
 
 logger = logging.getLogger(__name__)
 logger.setLevel(LOG_LEVEL)

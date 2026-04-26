@@ -1,7 +1,11 @@
 [project]
 name = "network-analyzer"
 version = "0.1.0"
-description = "Add your description here"
+description = "Network Security Monitor - Scans and monitors network devices for security threats"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "scapy",
+    "tabulate",
+    "colorama",
+]

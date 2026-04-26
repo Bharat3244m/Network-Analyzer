@@ -1,14 +1,12 @@
-from src.core.database import DatabaseManager
-from src.core.scanner import NetworkScanner
-from src.utils.alerts import trigger_alert
-from src.utils.logger import log_event
-from src.core.device import Device
 import ipaddress
 from datetime import datetime
-
+from src.core.device import Device
+from src.utils.alerts import trigger_alert
+from src.utils.logger import log_event
 
 class ThreatDetector:    
-    def __init__(self):
+    def __init__(self, scanner=None):
+        self.scanner = scanner  # Inject scanner instance to fix the static method bug
         self.device_history = {}  
         self.scan_history = [] 
         self.known_threats = {
@@ -20,6 +18,11 @@ class ThreatDetector:
     
     def process_scan(self, current_devices):
         current_macs = set()
+        
+        # Pre-compute IP to MAC mappings to eliminate O(N^2) lookups later
+        ip_to_macs = {}
+        for dev in current_devices:
+            ip_to_macs.setdefault(dev['ip'], set()).add(dev['mac'])
         
         for dev_data in current_devices:
             mac = dev_data['mac']
@@ -34,7 +37,7 @@ class ThreatDetector:
             else:
                 device = self.device_history[mac]
                 device.update_activity()
-                self.detect_threats(device, current_devices)
+                self.detect_threats(device, ip_to_macs)
         
         self.scan_history.append({
             'timestamp': datetime.now(),
@@ -49,17 +52,27 @@ class ThreatDetector:
         
         return list(self.device_history.values())
     
-    def detect_threats(self, device, current_devices):
+    def detect_threats(self, device, ip_to_macs):
         self._detect_arp_spoofing(device)
-        self._detect_ip_conflict(device, current_devices)
+        self._detect_ip_conflict(device, ip_to_macs)
         self._detect_suspicious_mac(device)
         self._detect_known_threats(device)
+        # Port scanning is slow; only run if a scanner is provided and needed
+        if self.scanner:
+            self._detect_suspicious_services(device)
     
     def _alert_new_device(self, device):
         msg = f"New Device Detected: {device.ip} ({device.mac})"
-        trigger_alert(msg)
+        trigger_alert(msg, alert_type="new_device")
         log_event('warning', msg)
-        DatabaseManager.add_event(device.mac, 'NEW_DEVICE')
+    
+    def _detect_suspicious_mac(self, device):
+        if device.is_suspicious_mac():
+            threat = 'SUSPICIOUS_MAC'
+            msg = f"⚠️ SUSPICIOUS MAC: {device.mac} - Invalid or unusual MAC pattern"
+            device.add_threat(threat, msg)
+            trigger_alert(msg)
+            log_event('warning', msg)
     
     def _detect_arp_spoofing(self, device):
         if len(self.scan_history) < 2:
@@ -73,17 +86,18 @@ class ThreatDetector:
                 device.add_threat(threat, msg)
                 trigger_alert(msg)
                 log_event('critical', msg)
-                DatabaseManager.add_event(device.mac, threat)
+                break # Found the spoof, no need to keep checking older records for this device
     
-    def _detect_ip_conflict(self, device, current_devices):
-        for other_dev in current_devices:
-            if other_dev['ip'] == device.ip and other_dev['mac'] != device.mac:
-                threat = 'IP_CONFLICT'
-                msg = f"⚠️ IP CONFLICT: {device.ip} assigned to both {device.mac} and {other_dev['mac']}"
-                device.add_threat(threat, msg)
-                trigger_alert(msg)
-                log_event('critical', msg)
-                DatabaseManager.add_event(device.mac, threat)
+    def _detect_ip_conflict(self, device, ip_to_macs):
+        # O(1) lookup using the pre-computed hash map
+        macs_sharing_ip = ip_to_macs.get(device.ip, set())
+        if len(macs_sharing_ip) > 1:
+            other_macs = macs_sharing_ip - {device.mac}
+            threat = 'IP_CONFLICT'
+            msg = f"⚠️ IP CONFLICT: {device.ip} assigned to both {device.mac} and {', '.join(other_macs)}"
+            device.add_threat(threat, msg)
+            trigger_alert(msg)
+            log_event('critical', msg)
     
     def _detect_known_threats(self, device):
         if device.mac.lower() in self.known_threats:
@@ -92,7 +106,6 @@ class ThreatDetector:
             device.add_threat(threat, msg)
             trigger_alert(msg)
             log_event('critical', msg)
-            DatabaseManager.add_event(device.mac, threat)
         
         for ip_range in self.malicious_ip_ranges:
             try:
@@ -101,36 +114,35 @@ class ThreatDetector:
                     msg = f"⚠️ IP in malicious range: {device.ip}"
                     device.add_threat(threat, msg)
                     trigger_alert(msg)
-                    DatabaseManager.add_event(device.mac, threat)
             except ValueError:
-                pass
+                continue
     
     def _detect_suspicious_services(self, device):
-        """Detect suspicious open ports"""
         if device.ip in self.gateway_ips:
             return
         
         try:
-            results = NetworkScanner.scan_ports(device.ip, timeout=1)
-            device.open_ports = results['open_ports']
+            # Get the raw dictionary of ports {port_num: is_open_boolean}
+            open_ports_dict = self.scanner.scan_ports(device.ip, timeout=1)
             
-            suspicious = NetworkScanner.get_suspicious_ports(device.open_ports)
+            # Extract just the open port numbers
+            device.open_ports = [port for port, is_open in open_ports_dict.items() if is_open]
+            
+            suspicious = self.scanner.get_suspicious_ports(open_ports_dict)
             for service in suspicious:
-                threat = f'SUSPICIOUS_PORT_{service["port"]}'
-                msg = f"⚠️ {service['service']} on {device.ip} - {service['risk']}"
+                threat = f'SUSPICIOUS_PORT_{service[0]}'
+                msg = f"⚠️ {service[1]} on {device.ip}"
                 device.add_threat(threat, msg)
                 trigger_alert(msg)
-                DatabaseManager.add_event(device.mac, threat)
             
             if len(device.open_ports) >= 5:
                 threat = 'MANY_OPEN_PORTS'
                 msg = f"⚠️ {device.ip} has {len(device.open_ports)} open ports"
                 device.add_threat(threat, msg)
                 trigger_alert(msg)
-                DatabaseManager.add_event(device.mac, threat)
         except Exception as e:
             log_event('error', f"Port scan error for {device.ip}: {str(e)}")
-    
+
     def detect_abnormal_activity(self, current_macs):
         if len(self.scan_history) < 2:
             return
@@ -139,7 +151,6 @@ class ThreatDetector:
         new_devices = current_macs - prev_macs
         disappeared_devices = prev_macs - current_macs
         
-        # Rapid device churn
         if len(new_devices) >= 5:
             msg = f"⚠️ DEVICE CHURN: {len(new_devices)} new devices appeared"
             trigger_alert(msg)
@@ -149,13 +160,11 @@ class ThreatDetector:
             msg = f"⚠️ NETWORK ANOMALY: {len(disappeared_devices)} devices disconnected"
             log_event('warning', msg)
         
-        # Possible network scan
         if len(new_devices) >= 10 and len(self.scan_history) <= 3:
             msg = f"⚠️ POSSIBLE NETWORK SCAN: {len(new_devices)} new devices"
             trigger_alert(msg)
             log_event('warning', msg)
         
-        # Track device stability
         for mac in current_macs:
             if mac not in self.device_history:
                 continue
@@ -169,7 +178,6 @@ class ThreatDetector:
                     msg = f"⚠️ UNSTABLE DEVICE: {mac} appeared/disappeared 5+ times"
                     device.add_threat(threat, msg)
                     log_event('warning', msg)
-                    DatabaseManager.add_event(mac, threat)
     
     def detect_rogue_dhcp(self, current_devices):
         dhcp_patterns = ['router', 'gateway', 'dhcp', 'micronet', 'actiontec', 'tp-link']
@@ -184,14 +192,17 @@ class ThreatDetector:
                     'vendor': vendor
                 })
         
-        if len(dhcp_candidates) > 1:
+        # Increased threshold: Only flag if there are 2-5 servers. 
+        # If there are 40+, it's just standard campus infrastructure, not a rogue attack.
+        if 1 < len(dhcp_candidates) < 10:
             ips = [d['ip'] for d in dhcp_candidates]
             msg = f"⚠️ ROGUE DHCP: Multiple servers at {ips}"
             trigger_alert(msg)
             log_event('critical', msg)
             
             for candidate in dhcp_candidates[1:]:
-                DatabaseManager.add_event(candidate['mac'], 'ROGUE_DHCP')
+                if candidate['mac'] in self.device_history:
+                    self.device_history[candidate['mac']].add_threat('ROGUE_DHCP', msg)
     
     def get_threat_summary(self):
         return {
