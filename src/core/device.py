@@ -8,13 +8,8 @@ class Device:
         self.vendor = vendor
         self.first_seen = datetime.now()
         self.last_seen = datetime.now()
-        
-        # Changed default from 'normal' to 'safe' to match your Streamlit UI logic
         self.threat_level = "safe"  
-        
-        # O(1) Dictionary prevents memory leaks from duplicate threats stacking every scan cycle
         self.threats: Dict[str, Dict[str, Any]] = {}  
-        
         self.churn_count = 0  
         self.open_ports = {}
         
@@ -31,7 +26,6 @@ class Device:
         self._update_threat_level()
     
     def _update_threat_level(self):
-        # Set lookup is O(1) and faster than list iteration
         critical_types = {'ARP_SPOOFING', 'IP_CONFLICT', 'KNOWN_THREAT'}
         
         if any(t in self.threats for t in critical_types):

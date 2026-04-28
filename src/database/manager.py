@@ -1,10 +1,5 @@
-"""
-Database management for Network Analyzer
-Handles SQLite operations for devices, events, and threats
-"""
 import sqlite3
-from datetime import datetime, timedelta
-import csv
+from datetime import datetime
 from src.config import config
 
 
@@ -21,7 +16,6 @@ class DatabaseManager:
         conn = self._get_connection()
         cursor = conn.cursor()
         
-        # Hardcoding the table creation here since we haven't defined config.DB_TABLES yet
         cursor.execute('''CREATE TABLE IF NOT EXISTS devices (
                         mac TEXT PRIMARY KEY, 
                         ip TEXT, 
@@ -48,13 +42,7 @@ class DatabaseManager:
         conn.commit()
         conn.close()
 
-    # ============ BULK OPERATIONS (NEW) ============
-
     def bulk_sync_devices(self, devices_data: list, threat_history: dict):
-        """
-        Syncs all scanned devices and their threat statuses in a single database transaction.
-        Eliminates the N+1 query bottleneck.
-        """
         if not devices_data:
             return
 
@@ -67,10 +55,8 @@ class DatabaseManager:
             ip = dev['ip']
             vendor = dev.get('vendor', 'Unknown')
             
-            # Check threat status from memory
             status = threat_history[mac].threat_level if mac in threat_history else 'safe'
 
-            # Upsert logic (Insert if not exists, otherwise Update)
             cursor.execute("SELECT mac FROM devices WHERE mac = ?", (mac,))
             if cursor.fetchone() is None:
                 cursor.execute(
@@ -83,11 +69,9 @@ class DatabaseManager:
                     (ip, vendor, status, now, mac)
                 )
         
-        conn.commit() # Commit all changes exactly once
+        conn.commit() 
         conn.close()
 
-
-    # ============ SINGLE DEVICE OPERATIONS ============
     
     def get_device(self, mac):
         conn = self._get_connection()
@@ -112,8 +96,6 @@ class DatabaseManager:
         results = cursor.fetchall()
         conn.close()
         return results
-
-    # ============ EVENT & THREAT OPERATIONS ============
     
     def get_statistics(self):
         conn = self._get_connection()

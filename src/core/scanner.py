@@ -26,7 +26,6 @@ class NetworkScanner:
         }
     
     def scan_network(self, subnet: str) -> List[Dict]:
-        """Scans the subnet using ARP requests."""
         try:
             arp = ARP(pdst=subnet)
             ether = Ether(dst="ff:ff:ff:ff:ff:ff")
@@ -50,9 +49,7 @@ class NetworkScanner:
             return []
     
     def _check_port(self, ip: str, port: int, timeout: float) -> Tuple[int, bool]:
-        """Worker method for thread pool to check a single port."""
         try:
-            # Use context manager for automatic socket cleanup
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                 sock.settimeout(timeout)
                 result = sock.connect_ex((ip, port))
@@ -61,7 +58,6 @@ class NetworkScanner:
             return port, False
 
     def scan_ports(self, ip: str, ports: Optional[List[int]] = None, timeout: float = None) -> Dict[int, bool]:
-        """Scans multiple ports concurrently."""
         if ports is None:
             ports = list(self.service_ports.keys())
         
@@ -70,7 +66,6 @@ class NetworkScanner:
         
         open_ports = {}
         
-        # Utilize ThreadPoolExecutor to scan ports in parallel
         with concurrent.futures.ThreadPoolExecutor(max_workers=self.max_threads) as executor:
             future_to_port = {
                 executor.submit(self._check_port, ip, port, timeout): port 
