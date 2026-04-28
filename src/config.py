@@ -10,9 +10,9 @@ class Config:
     MAC_VENDOR_CSV: str = os.path.join(BASE_DIR, 'data', 'mac-vendor.csv')
 
     # Scanning
-    SCAN_TIMEOUT: int = 2
+    SCAN_TIMEOUT: int = 1
     MAX_THREADS: int = 20
-    SCAN_INTERVAL: int = 15
+    SCAN_INTERVAL: int = 5
 
     # Network
     GATEWAY_IPS: tuple = ('10.254.200.1', '192.168.1.1', '192.168.0.1')

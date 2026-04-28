@@ -16,7 +16,7 @@ class ThreatDetector:
         self.malicious_ip_ranges = [] 
         self.gateway_ips = ['10.254.200.1', '192.168.1.1', '192.168.0.1']
     
-    def process_scan(self, current_devices):
+    def process_scan(self, current_devices, scan_ports=False):
         current_macs = set()
         
         ip_to_macs = {}
@@ -36,7 +36,7 @@ class ThreatDetector:
             else:
                 device = self.device_history[mac]
                 device.update_activity()
-                self.detect_threats(device, ip_to_macs)
+                self.detect_threats(device, ip_to_macs, scan_ports=scan_ports)
         
         self.scan_history.append({
             'timestamp': datetime.now(),
@@ -51,12 +51,12 @@ class ThreatDetector:
         
         return list(self.device_history.values())
     
-    def detect_threats(self, device, ip_to_macs):
+    def detect_threats(self, device, ip_to_macs, scan_ports=False):
         self._detect_arp_spoofing(device)
         self._detect_ip_conflict(device, ip_to_macs)
         self._detect_suspicious_mac(device)
         self._detect_known_threats(device)
-        if self.scanner:
+        if self.scanner and scan_ports:
             self._detect_suspicious_services(device)
     
     def _alert_new_device(self, device):

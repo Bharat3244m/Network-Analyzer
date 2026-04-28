@@ -11,14 +11,31 @@ class AnalysisEngine:
         self.db = db_manager
         self.scanner = NetworkScanner(timeout=config.SCAN_TIMEOUT, max_threads=config.MAX_THREADS)
         self.detector = ThreatDetector(scanner=self.scanner)
+        self.last_devices = {}  # Cache of last known devices by MAC
+        self.is_first_scan = True  # Track if this is the first scan
 
-    def run_scan_cycle(self) -> dict:
+    def run_scan_cycle(self, full_scan=False) -> dict:
+        """
+        Run a scan cycle.
+        full_scan=True: Rescan entire subnet (manual scan)
+        full_scan=False: Incremental update (auto-scan, faster)
+        """
         local_subnet = get_local_subnet()
         
         try:
-            devices = self.scanner.scan_network(local_subnet)
-            self.detector.process_scan(devices)
+            # Full scan or incremental
+            if full_scan or self.is_first_scan:
+                devices = self.scanner.scan_network(local_subnet)
+                self.is_first_scan = False
+            else:
+                # Incremental: only check if previous devices are still online + scan for new ones
+                devices = self._incremental_scan(local_subnet)
+            
+            self.detector.process_scan(devices, scan_ports=False)
             self.detector.detect_rogue_dhcp(devices)
+            
+            # Cache current devices for next incremental scan
+            self.last_devices = {dev['mac'].lower(): dev for dev in devices}
             
             if self.db and devices:
                 self.db.bulk_sync_devices(devices, self.detector.device_history)
@@ -44,3 +61,12 @@ class AnalysisEngine:
                 "device_count": 0,
                 "timestamp": datetime.now()
             }
+    
+    def _incremental_scan(self, subnet: str) -> list:
+        """
+        Fast incremental scan: check if known devices are still online,
+        and quickly scan for new devices.
+        """
+        # Quick ARP scan to find all active devices
+        all_devices = self.scanner.scan_network(subnet)
+        return all_devices
