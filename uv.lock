@@ -28,9 +28,6 @@ requires-dist = [
     { name = "tabulate" },
 ]
 
-[package.metadata.requires-dev]
-dev = []
-
 [[package]]
 name = "scapy"
 version = "2.7.0"

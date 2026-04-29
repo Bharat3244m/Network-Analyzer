@@ -6,7 +6,7 @@ class Config:
     # Paths
     BASE_DIR: str = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     DB_PATH: str = os.path.join(BASE_DIR, 'data', 'network_analyzer.db')
-    LOG_PATH: str = os.path.join(BASE_DIR, 'logs', 'network_analyzer.log')
+    LOG_PATH: str = os.path.join(BASE_DIR, 'logs')
     MAC_VENDOR_CSV: str = os.path.join(BASE_DIR, 'data', 'mac-vendor.csv')
 
     # Scanning
